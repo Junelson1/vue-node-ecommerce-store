@@ -2,7 +2,7 @@
 
 A full-stack e-commerce store built to demonstrate production-style engineering, not a tutorial clone: real authentication, a relational data model, a documented REST API, tests, CI, and a deployed demo (coming in the roadmap below).
 
-> **Status:** Day 1 scaffold — the app shell, API skeleton, database schema and CI are in place. Product/cart/checkout features land in small daily commits (see Roadmap).
+> **Status:** Initial scaffold — the app shell, API skeleton, database schema and CI are in place. Product/cart/checkout features land in small commits .
 
 ## The problem
 
@@ -58,7 +58,7 @@ vue-node-ecommerce-store/
 
 ## How to run
 
-Prerequisites: Node.js 20+, npm, PostgreSQL 15+ (only needed once the DB is wired — Day 1 runs without it).
+Prerequisites: Node.js 20+, npm, PostgreSQL 15+ (only needed once the DB is wired — it runs without a database for now).
 
 ```bash
 # Backend (port 4000)
@@ -87,7 +87,7 @@ cd server
 npm test
 ```
 
-## API (Day 1)
+## API 
 
 | Method | Route | Notes |
 | --- | --- | --- |
@@ -102,13 +102,13 @@ npm test
 
 ## Roadmap
 
-- [x] Day 1 — Scaffold: client + server shells, DB schema + seed, CI
-- [ ] Day 2 — Wire Postgres: `pg` pool, replace in-memory product/auth stores with real queries
-- [ ] Day 3 — Cart, persisted: cart_items table, add/remove/update, totals in SGD
-- [ ] Day 4 — Orders + checkout flow: orders/order_items writes, order history page
-- [ ] Day 5 — Stripe test mode: PaymentIntent, webhook handler (idempotent), order status transitions
-- [ ] Day 6 — Admin dashboard: product CRUD UI, stock management, order list
-- [ ] Day 7 — Polish: search + filters, pagination, unit + integration test coverage, deploy (frontend + API) and link the live demo here
+- [x] Scaffold: client + server shells, DB schema + seed, CI
+- [ ] Wire Postgres: `pg` pool, replace in-memory product/auth stores with real queries
+- [ ] Cart, persisted: cart_items table, add/remove/update, totals in SGD
+- [ ] Orders + checkout flow: orders/order_items writes, order history page
+- [ ] Stripe test mode: PaymentIntent, webhook handler (idempotent), order status transitions
+- [ ] Admin dashboard: product CRUD UI, stock management, order list
+- [ ] Polish: search + filters, pagination, unit + integration test coverage, deploy (frontend + API) and link the live demo here
 
 ## Decisions (so far)
 
