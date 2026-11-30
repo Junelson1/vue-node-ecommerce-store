@@ -22,7 +22,7 @@ const total = computed(
   <div>
     <h1>Cart</h1>
     <p class="notice">
-      Day 1: the cart is stored locally in the browser. Server-side cart persistence lands on Day 3.
+      the cart is stored locally in the browser. Server-side cart persistence lands later.
     </p>
     <div v-if="lines.length === 0">
       <p>Your cart is empty. <RouterLink to="/">Go shopping →</RouterLink></p>
@@ -35,7 +35,7 @@ const total = computed(
         </li>
       </ul>
       <p><strong>Total: {{ total }}</strong></p>
-      <button class="btn" disabled title="Checkout lands on Day 4–5">Checkout (coming soon)</button>
+      <button class="btn" disabled title="Checkout lands on checkout">Checkout (coming soon)</button>
       <button class="btn btn-secondary" @click="cart.clear()">Clear cart</button>
     </div>
   </div>
