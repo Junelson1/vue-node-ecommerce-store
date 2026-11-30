@@ -1,11 +1,11 @@
-# Build log — Day 1 scaffold (30 Nov 2026)
+# Build log — Initial scaffold (30 Nov 2026)
 
 ## What was built
 
 - Monorepo-ish layout at `~/workspace/projects/vue-node-ecommerce-store/`:
   - `client/` — Vite + Vue 3 + TypeScript, Vue Router, Pinia. Views: Home/product list
     (with category filter), Product detail, Cart, Login, Register. Components:
-    `AppHeader`, `ProductCard`. Plain CSS (no Tailwind — kept simple for Day 1).
+    `AppHeader`, `ProductCard`. Plain CSS (no Tailwind — kept simple for now.
   - `server/` — Express + TypeScript. `src/app.ts` (app factory), `src/index.ts`,
     routes for health, auth, products, cart; middleware for JWT auth guard and
     error handling; `src/db/seedProducts.ts` (10 products, SGD prices).
@@ -30,12 +30,12 @@
 
 ## What is stubbed / TODO (next commits)
 
-- Auth + products use in-memory stores, not PostgreSQL (Day 2).
-- Cart routes return 501 / empty cart (Day 3: persist cart_items).
-- Product create route returns 501 (Day 6: admin CRUD).
+- Auth + products use in-memory stores, not PostgreSQL .
+- Cart routes return 501 / empty cart (persist cart_items).
+- Product create route returns 501 .
 - No orders/checkout, no Stripe (Days 4–5).
-- No deployment yet (Day 7); no live demo link in README yet.
-- Client cart is local-only (Pinia); server sync lands Day 3.
+- No deployment yet (the polish step); no live demo link in README yet.
+- Client cart is local-only (Pinia); server sync lands cart persistence.
 
 ## Blockers
 
