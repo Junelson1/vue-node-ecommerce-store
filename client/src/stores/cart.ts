@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
 /**
- * Local cart for Day 1. TODO (Day 3): sync with the server cart API
+ * Local cart for now. TODO: sync with the server cart API
  * (GET/POST /api/cart) once persistence lands.
  */
 export const useCartStore = defineStore('cart', () => {
