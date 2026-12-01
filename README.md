@@ -2,7 +2,7 @@
 
 A full-stack e-commerce store built to demonstrate production-style engineering, not a tutorial clone: real authentication, a relational data model, a documented REST API, tests, CI, and a deployed demo (coming in the roadmap below).
 
-> **Status:** Initial scaffold — the app shell, API skeleton, database schema and CI are in place. Product/cart/checkout features land in small commits .
+> **Status:** Auth and products now read/write PostgreSQL (with a no-database fallback for local dev). Cart, orders, checkout and Stripe are next.
 
 ## The problem
 
@@ -14,7 +14,7 @@ Most portfolio e-commerce demos are a frontend with a fake cart. This project an
 | --- | --- |
 | Frontend | Vue 3 + TypeScript + Vite, Vue Router, Pinia |
 | Backend | Node.js + Express + TypeScript |
-| Database | PostgreSQL (schema + seed SQL; Prisma/Drizzle not yet wired — see Roadmap) |
+| Database | PostgreSQL via `pg` (pool in `server/src/db/pool.ts`, queries in `server/src/db/`) |
 | Auth | JWT + bcryptjs |
 | Tests | Vitest + Supertest (server) |
 | CI | GitHub Actions — install, typecheck, test on every push |
@@ -48,7 +48,7 @@ vue-node-ecommerce-store/
 │   ├── src/
 │   │   ├── routes/         # health, auth, products, cart
 │   │   ├── middleware/     # error handler, JWT auth guard
-│   │   └── db/             # seed data (in-memory until Postgres is wired)
+│   │   └── db/             # pg pool, users/products queries, seed fallback list
 │   ├── db/
 │   │   ├── schema.sql      # users, products, orders, order_items
 │   │   └── seed.sql        # 10 realistic products, prices in SGD
@@ -58,7 +58,7 @@ vue-node-ecommerce-store/
 
 ## How to run
 
-Prerequisites: Node.js 20+, npm, PostgreSQL 15+ (only needed once the DB is wired — it runs without a database for now).
+Prerequisites: Node.js 20+, npm, PostgreSQL 15+ (the API starts without a database too, logging a warning and serving the seed list — set `DATABASE_URL` to use Postgres).
 
 ```bash
 # Backend (port 4000)
@@ -73,7 +73,7 @@ npm install
 npm run dev
 ```
 
-Seed the database (once Postgres is wired):
+Seed the database:
 
 ```bash
 psql "$DATABASE_URL" -f server/db/schema.sql
@@ -92,7 +92,7 @@ npm test
 | Method | Route | Notes |
 | --- | --- | --- |
 | GET | `/api/health` | Liveness check |
-| POST | `/api/auth/register` | Email + password, returns JWT (in-memory store until DB wired) |
+| POST | `/api/auth/register` | Email + password, returns JWT (stored in PostgreSQL) |
 | POST | `/api/auth/login` | Returns JWT |
 | GET | `/api/products` | List seed products, `?category=` filter |
 | GET | `/api/products/:id` | Single product |
@@ -103,7 +103,7 @@ npm test
 ## Roadmap
 
 - [x] Scaffold: client + server shells, DB schema + seed, CI
-- [ ] Wire Postgres: `pg` pool, replace in-memory product/auth stores with real queries
+- [x] Wire Postgres: `pg` pool, users and products served from PostgreSQL (no-database fallback kept for local dev)
 - [ ] Cart, persisted: cart_items table, add/remove/update, totals in SGD
 - [ ] Orders + checkout flow: orders/order_items writes, order history page
 - [ ] Stripe test mode: PaymentIntent, webhook handler (idempotent), order status transitions

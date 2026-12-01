@@ -2,9 +2,9 @@ import type { Product } from '../types.js';
 
 /**
  * Seed catalogue, mirrored from db/seed.sql.
- * TODO : replace with real PostgreSQL queries via a `pg` pool.
- * Until then the API serves this in-memory list so the frontend can be
- * built and tested without a live database.
+ * This list is now only the fallback served when no database is
+ * reachable (see server/src/routes/products.ts). With a database,
+ * products come from the products table via src/db/products.ts.
  */
 export const seedProducts: Product[] = [
   { id: 'p1', name: 'Aurora Wireless Headphones', slug: 'aurora-wireless-headphones', description: 'Over-ear Bluetooth headphones with active noise cancellation and 40h battery life.', priceCents: 18900, currency: 'SGD', category: 'Audio', stock: 24, imageUrl: null },
