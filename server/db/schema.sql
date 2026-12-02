@@ -52,3 +52,14 @@ CREATE TABLE IF NOT EXISTS order_items (
   UNIQUE (order_id, product_id)
 );
 CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items (order_id);
+
+CREATE TABLE IF NOT EXISTS cart_items (
+  id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id      UUID NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+  product_id   UUID NOT NULL REFERENCES products (id),
+  quantity     INTEGER NOT NULL CHECK (quantity > 0),
+  UNIQUE (user_id, product_id),
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_cart_items_user ON cart_items (user_id);
