@@ -36,6 +36,40 @@
   No live PostgreSQL was available here, so the database path is
   code-reviewed and typechecked but not yet run against a real database.
 
+## Persisted cart (1 Dec 2026)
+
+- `server/db/schema.sql` — new `cart_items` table: `id` UUID PK, `user_id`
+  REFERENCES users ON DELETE CASCADE, `product_id` REFERENCES products,
+  `quantity` CHECK (> 0), UNIQUE (user_id, product_id), timestamps, index on
+  user_id. Commit `daf5a62` — "feat: add cart_items table to schema".
+- `server/src/db/cart.ts` — `getCart` (joins products for name/price/image,
+  totals in SGD cents), `addToCart` (upsert, bumps quantity on conflict),
+  `updateQuantity` (0 removes the line), `removeFromCart`, `clearCart`.
+  Commit `24a87b9` — "feat: add cart database queries".
+- `server/src/routes/cart.ts` — real endpoints behind `requireAuth`, all
+  returning `{ items, totalCents, currency: 'SGD' }`: GET `/`, POST `/items`
+  (validates product exists and is active, quantity 1..stock → 400/404),
+  PATCH `/items/:productId` (0 removes the line), DELETE `/items/:productId`,
+  DELETE `/` (clear). When no database is reachable, each handler logs a
+  `[cart]` warning once and falls back to a per-user in-memory cart backed by
+  the seed product list — same shape, same validation. Commit `739d579` —
+  "feat: persist cart endpoints in PostgreSQL".
+- Client cart sync: `client/src/stores/cart.ts` now holds server-shaped lines
+  (`productId, name, priceCents, imageUrl, quantity`), fetches the cart after
+  login/register (called from `client/src/stores/auth.ts`, dynamic import to
+  avoid a store cycle; logout drops back to the local cart), and calls the API
+  for add/update/remove/clear with the stored JWT — falling back to the
+  previous local-only behaviour with a console warning when logged out or the
+  API is unreachable. `client/src/views/CartView.vue` uses the server lines
+  with +/− quantity buttons and fetches the cart on mount.
+  Commit `1496a4c` — "feat: sync client cart with server API".
+- `server/tests/api.test.ts` — 4 new cart tests (11 total): empty cart, add
+  and bump quantity with SGD-cent totals, bad input (unknown product, quantity
+  0, over stock), update/remove-at-0/clear. They run against the in-memory
+  fallback with no database present. Commit `ef1fef8` —
+  "test: cover cart endpoints".
+- Nothing was pushed to GitHub in this run; the 5 commits above are local only.
+
 ## What was verified (locally, 1 Dec 2026)
 
 - Server: `npm run typecheck` clean; `npm test` — 7/7 tests pass (Vitest);
@@ -49,10 +83,24 @@
   `psql "$DATABASE_URL" -f db/schema.sql -f db/seed.sql`, set `DATABASE_URL`,
   then `npm run dev` — register/login and product list should hit the tables.
 
+## Persisted cart — verified (locally, 1 Dec 2026)
+
+- After each commit: server `npm run typecheck` clean, server `npm test`
+  7/7 then 11/11 passing, client `npm run typecheck` (`vue-tsc --noEmit`)
+  clean. One typecheck failure was fixed along the way (Express 5 types
+  `req.params.productId` as `string | string[]`; cast to `string` in the
+  PATCH/DELETE handlers).
+- Final run: server typecheck clean, `npm test` — 11/11 tests pass (Vitest),
+  client typecheck clean.
+- No live PostgreSQL was available here, so the database path is
+  code-reviewed and typechecked but not yet run against a real database; the
+  new tests exercise the in-memory fallback path only. To verify against a
+  real database: start Postgres, run
+  `psql "$DATABASE_URL" -f db/schema.sql -f db/seed.sql`, set `DATABASE_URL`,
+  then register/login, add items, and check the rows land in `cart_items`.
+
 ## What is stubbed / TODO (next commits, in order)
 
-- Persisted cart: `cart_items` table, add/remove/update endpoints, SGD-cent
-  totals, client cart syncs with the API.
 - Orders + checkout flow: create an order from the cart, decrement stock,
   order-history page.
 - Stripe test mode: PaymentIntent, idempotent webhook, order status
@@ -60,9 +108,10 @@
 - Admin dashboard: product CRUD UI, stock management, order list, admin role guard.
 - Polish + deploy: search/filters/pagination, more tests, deploy the frontend
   and API and link the live demo in the README.
-- Cart routes still return 501 / empty cart; product create returns 501.
+- Cart persistence against a real database: run the schema + seed against
+  Postgres and confirm cart rows land in `cart_items` (see verification above).
+- Product create still returns 501.
 - No deployment yet; no live demo link in README yet.
-- Client cart is local-only (Pinia); server sync lands with persisted cart.
 
 ## Blockers
 
