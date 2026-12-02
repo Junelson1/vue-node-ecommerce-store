@@ -19,6 +19,9 @@ export const useAuthStore = defineStore('auth', () => {
     email.value = data.user.email
     localStorage.setItem('token', data.token)
     localStorage.setItem('email', data.user.email)
+    // Load the user's persisted cart now that we have a token.
+    const { useCartStore } = await import('./cart')
+    await useCartStore().fetchCart()
     return null
   }
 
@@ -34,6 +37,8 @@ export const useAuthStore = defineStore('auth', () => {
     email.value = data.user.email
     localStorage.setItem('token', data.token)
     localStorage.setItem('email', data.user.email)
+    const { useCartStore } = await import('./cart')
+    await useCartStore().fetchCart()
     return null
   }
 
@@ -42,6 +47,8 @@ export const useAuthStore = defineStore('auth', () => {
     email.value = null
     localStorage.removeItem('token')
     localStorage.removeItem('email')
+    // Drop back to the local cart (fetchCart no-ops the server sync without a token).
+    void import('./cart').then(({ useCartStore }) => useCartStore().fetchCart())
   }
 
   return { token, email, isLoggedIn, login, register, logout }
