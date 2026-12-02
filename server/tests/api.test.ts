@@ -62,3 +62,118 @@ describe('GET /api/cart', () => {
     expect(res.status).toBe(401);
   });
 });
+
+describe('Cart endpoints (no database — in-memory fallback)', () => {
+  let counter = 0;
+
+  async function tokenForNewUser(): Promise<string> {
+    counter += 1;
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({ email: `cart${counter}@example.com`, name: 'Cart', password: 'password123' });
+    expect(res.status).toBe(201);
+    return res.body.token as string;
+  }
+
+  it('starts empty, adds items, and totals in SGD cents', async () => {
+    const token = await tokenForNewUser();
+    const auth = { Authorization: `Bearer ${token}` };
+
+    const empty = await request(app).get('/api/cart').set(auth);
+    expect(empty.status).toBe(200);
+    expect(empty.body).toEqual({ items: [], totalCents: 0, currency: 'SGD' });
+
+    // Aurora Wireless Headphones (seed p1) costs 18_900 cents.
+    const added = await request(app)
+      .post('/api/cart/items')
+      .set(auth)
+      .send({ productId: 'p1', quantity: 2 });
+    expect(added.status).toBe(201);
+    expect(added.body.totalCents).toBe(37_800);
+    expect(added.body.items[0]).toMatchObject({
+      productId: 'p1',
+      name: 'Aurora Wireless Headphones',
+      priceCents: 18_900,
+      quantity: 2,
+    });
+
+    // Adding the same product bumps the quantity instead of duplicating.
+    const bumped = await request(app)
+      .post('/api/cart/items')
+      .set(auth)
+      .send({ productId: 'p1', quantity: 1 });
+    expect(bumped.status).toBe(201);
+    expect(bumped.body.items).toHaveLength(1);
+    expect(bumped.body.items[0].quantity).toBe(3);
+    expect(bumped.body.totalCents).toBe(56_700);
+  });
+
+  it('rejects bad input: unknown product, quantity 0, over stock', async () => {
+    const token = await tokenForNewUser();
+    const auth = { Authorization: `Bearer ${token}` };
+
+    const unknown = await request(app)
+      .post('/api/cart/items')
+      .set(auth)
+      .send({ productId: 'nope', quantity: 1 });
+    expect(unknown.status).toBe(404);
+
+    const zero = await request(app)
+      .post('/api/cart/items')
+      .set(auth)
+      .send({ productId: 'p1', quantity: 0 });
+    expect(zero.status).toBe(400);
+
+    // p1 has 24 in stock.
+    const over = await request(app)
+      .post('/api/cart/items')
+      .set(auth)
+      .send({ productId: 'p1', quantity: 25 });
+    expect(over.status).toBe(400);
+  });
+
+  it('updates quantity, removes at 0, and clears', async () => {
+    const token = await tokenForNewUser();
+    const auth = { Authorization: `Bearer ${token}` };
+
+    await request(app).post('/api/cart/items').set(auth).send({ productId: 'p2', quantity: 1 });
+    await request(app).post('/api/cart/items').set(auth).send({ productId: 'p9', quantity: 2 });
+
+    const updated = await request(app)
+      .patch('/api/cart/items/p9')
+      .set(auth)
+      .send({ quantity: 1 });
+    expect(updated.status).toBe(200);
+    expect(updated.body.items.find((i: { productId: string }) => i.productId === 'p9').quantity).toBe(1);
+
+    const missing = await request(app)
+      .patch('/api/cart/items/p3')
+      .set(auth)
+      .send({ quantity: 1 });
+    expect(missing.status).toBe(404);
+
+    const zeroed = await request(app)
+      .patch('/api/cart/items/p2')
+      .set(auth)
+      .send({ quantity: 0 });
+    expect(zeroed.status).toBe(200);
+    expect(zeroed.body.items.some((i: { productId: string }) => i.productId === 'p2')).toBe(false);
+
+    const removed = await request(app).delete('/api/cart/items/p9').set(auth);
+    expect(removed.status).toBe(200);
+    expect(removed.body.items).toEqual([]);
+
+    const notThere = await request(app).delete('/api/cart/items/p9').set(auth);
+    expect(notThere.status).toBe(404);
+  });
+
+  it('clears the whole cart', async () => {
+    const token = await tokenForNewUser();
+    const auth = { Authorization: `Bearer ${token}` };
+
+    await request(app).post('/api/cart/items').set(auth).send({ productId: 'p4', quantity: 3 });
+    const cleared = await request(app).delete('/api/cart').set(auth);
+    expect(cleared.status).toBe(200);
+    expect(cleared.body).toEqual({ items: [], totalCents: 0, currency: 'SGD' });
+  });
+});
