@@ -2,7 +2,7 @@
 
 A full-stack e-commerce store built to demonstrate production-style engineering, not a tutorial clone: real authentication, a relational data model, a documented REST API, tests, CI, and a deployed demo (coming in the roadmap below).
 
-> **Status:** Auth and products now read/write PostgreSQL (with a no-database fallback for local dev). Cart, orders, checkout and Stripe are next.
+> **Status:** Auth, products, cart and orders now read/write PostgreSQL (with a no-database fallback for local dev). Stripe test mode is next.
 
 ## The problem
 
@@ -28,8 +28,8 @@ flowchart LR
   Client -->|REST / JSON<br/>JWT Bearer| API[Express API<br/>TypeScript]
   API --> Auth[Auth routes<br/>bcrypt + JWT]
   API --> Products[Product routes<br/>CRUD]
-  API --> Cart[Cart routes<br/>stubbed]
-  API --> Orders[Order routes<br/>planned]
+  API --> Cart[Cart routes<br/>PostgreSQL + fallback]
+  API --> Orders[Order routes<br/>checkout + history]
   API --> DB[(PostgreSQL<br/>users, products,<br/>orders, order_items)]
   API --> Stripe[Stripe test mode<br/>planned]
 ```
@@ -97,15 +97,21 @@ npm test
 | GET | `/api/products` | List seed products, `?category=` filter |
 | GET | `/api/products/:id` | Single product |
 | POST | `/api/products` | Create (auth required, placeholder) |
-| GET | `/api/cart` | Stub — returns empty cart, TODO |
-| POST | `/api/cart/items` | Stub — TODO |
+| GET | `/api/cart` | The user's cart, totals in SGD cents |
+| POST | `/api/cart/items` | Add to cart (validates stock) |
+| PATCH | `/api/cart/items/:productId` | Set quantity (0 removes) |
+| DELETE | `/api/cart/items/:productId` | Remove a line |
+| DELETE | `/api/cart` | Clear the cart |
+| POST | `/api/orders` | Checkout: order from cart, snapshots prices, decrements stock, clears cart |
+| GET | `/api/orders` | The user's order history |
+| GET | `/api/orders/:id` | One order (own orders only) |
 
 ## Roadmap
 
 - [x] Scaffold: client + server shells, DB schema + seed, CI
 - [x] Wire Postgres: `pg` pool, users and products served from PostgreSQL (no-database fallback kept for local dev)
-- [ ] Cart, persisted: cart_items table, add/remove/update, totals in SGD
-- [ ] Orders + checkout flow: orders/order_items writes, order history page
+- [x] Cart, persisted: cart_items table, add/remove/update, totals in SGD
+- [x] Orders + checkout flow: orders/order_items writes, order history page
 - [ ] Stripe test mode: PaymentIntent, webhook handler (idempotent), order status transitions
 - [ ] Admin dashboard: product CRUD UI, stock management, order list
 - [ ] Polish: search + filters, pagination, unit + integration test coverage, deploy (frontend + API) and link the live demo here

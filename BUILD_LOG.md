@@ -99,10 +99,48 @@
   `psql "$DATABASE_URL" -f db/schema.sql -f db/seed.sql`, set `DATABASE_URL`,
   then register/login, add items, and check the rows land in `cart_items`.
 
+## Orders + checkout (2 Dec 2026)
+
+- `server/src/db/orders.ts` — `createOrderFromCart` (one transaction: snapshot
+  cart lines with name/price at checkout, insert order + order_items, decrement
+  stock, clear the cart; `EmptyCartError` on an empty cart), `listOrders`,
+  `getOrder` (own orders only). Commit `8374d05` — "feat: add orders database
+  queries".
+- `server/src/routes/orders.ts` — `POST /api/orders` (201, 400 on an empty cart),
+  `GET /api/orders`, `GET /api/orders/:id` (404 for another user's order), all
+  behind `requireAuth`. When no database is reachable, checkout reads the
+  in-memory cart (new `getMemoryCart` / `clearMemoryCart` exports in
+  `server/src/routes/cart.ts`) and keeps orders in memory. Commit `0e7b2b3` —
+  "feat: add checkout order endpoints".
+- Client: `client/src/stores/orders.ts` (fetch + checkout, refreshes the cart
+  after checkout), `client/src/views/OrdersView.vue` (order history with
+  confirmation banner), `/orders` route, Orders link in the header, and the
+  Cart view's Checkout button now places the order and navigates to `/orders`.
+  Orders stay `pending` until Stripe test mode lands. Commit `5edf0a1` —
+  "feat: add client orders store and checkout".
+- `server/tests/api.test.ts` — 4 new order tests (15 total): auth required,
+  empty-cart checkout rejected, checkout snapshots prices/totals and clears
+  the cart, another user cannot see the order. They run against the in-memory
+  fallback with no database present. Commit `ac84116` —
+  "test: cover order endpoints".
+
+## What was verified (locally, 2 Dec 2026)
+
+- Server: `npm run typecheck` clean; `npm test` — 15/15 tests pass (Vitest);
+  `npm run build` (tsc) clean.
+- Client: `npm run typecheck` (`vue-tsc --noEmit`) clean; `npm run build`
+  (vue-tsc + Vite) clean.
+- No live PostgreSQL was available here, so the database path is
+  code-reviewed and typechecked but not yet run against a real database; the
+  new tests exercise the in-memory fallback path only. To verify against a
+  real database: start Postgres, run
+  `psql "$DATABASE_URL" -f db/schema.sql -f db/seed.sql`, set `DATABASE_URL`,
+  then register/login, add items, check out, and confirm the rows land in
+  `orders` / `order_items` and stock drops.
+- Nothing was pushed to GitHub in this run; the 5 commits above are local only.
+
 ## What is stubbed / TODO (next commits, in order)
 
-- Orders + checkout flow: create an order from the cart, decrement stock,
-  order-history page.
 - Stripe test mode: PaymentIntent, idempotent webhook, order status
   pending → paid.
 - Admin dashboard: product CRUD UI, stock management, order list, admin role guard.
