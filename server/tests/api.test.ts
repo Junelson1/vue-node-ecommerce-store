@@ -177,3 +177,80 @@ describe('Cart endpoints (no database — in-memory fallback)', () => {
     expect(cleared.body).toEqual({ items: [], totalCents: 0, currency: 'SGD' });
   });
 });
+
+describe('Orders endpoints (no database — in-memory fallback)', () => {
+  let counter = 100;
+
+  async function tokenForNewUser(): Promise<string> {
+    counter += 1;
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({ email: `order${counter}@example.com`, name: 'Order', password: 'password123' });
+    expect(res.status).toBe(201);
+    return res.body.token as string;
+  }
+
+  it('requires auth', async () => {
+    expect((await request(app).get('/api/orders')).status).toBe(401);
+    expect((await request(app).post('/api/orders')).status).toBe(401);
+  });
+
+  it('rejects checkout with an empty cart', async () => {
+    const token = await tokenForNewUser();
+    const res = await request(app).post('/api/orders').set({ Authorization: `Bearer ${token}` });
+    expect(res.status).toBe(400);
+    expect(res.body.error).toBe('Cart is empty');
+  });
+
+  it('checks out the cart, snapshots prices, clears the cart, and lists the order', async () => {
+    const token = await tokenForNewUser();
+    const auth = { Authorization: `Bearer ${token}` };
+
+    // p1 Aurora Headphones 18_900 x2 + p9 Orbit Mouse 4_900 x1 = 42_700 cents.
+    await request(app).post('/api/cart/items').set(auth).send({ productId: 'p1', quantity: 2 });
+    await request(app).post('/api/cart/items').set(auth).send({ productId: 'p9', quantity: 1 });
+
+    const created = await request(app).post('/api/orders').set(auth);
+    expect(created.status).toBe(201);
+    expect(created.body.status).toBe('pending');
+    expect(created.body.totalCents).toBe(42_700);
+    expect(created.body.currency).toBe('SGD');
+    expect(created.body.items).toHaveLength(2);
+    expect(created.body.items).toContainEqual(
+      expect.objectContaining({
+        productId: 'p1',
+        productName: 'Aurora Wireless Headphones',
+        unitPriceCents: 18_900,
+        quantity: 2,
+      }),
+    );
+
+    // Checkout cleared the cart, so a second checkout has nothing to buy.
+    const cart = await request(app).get('/api/cart').set(auth);
+    expect(cart.body).toEqual({ items: [], totalCents: 0, currency: 'SGD' });
+    expect((await request(app).post('/api/orders').set(auth)).status).toBe(400);
+
+    const listed = await request(app).get('/api/orders').set(auth);
+    expect(listed.status).toBe(200);
+    expect(listed.body.orders).toHaveLength(1);
+    expect(listed.body.orders[0].id).toBe(created.body.id);
+
+    const fetched = await request(app).get(`/api/orders/${created.body.id}`).set(auth);
+    expect(fetched.status).toBe(200);
+    expect(fetched.body.totalCents).toBe(42_700);
+  });
+
+  it('does not show another user’s order', async () => {
+    const token = await tokenForNewUser();
+    const auth = { Authorization: `Bearer ${token}` };
+    await request(app).post('/api/cart/items').set(auth).send({ productId: 'p4', quantity: 1 });
+    const created = await request(app).post('/api/orders').set(auth);
+    expect(created.status).toBe(201);
+
+    const otherToken = await tokenForNewUser();
+    const otherAuth = { Authorization: `Bearer ${otherToken}` };
+    expect((await request(app).get(`/api/orders/${created.body.id}`).set(otherAuth)).status).toBe(404);
+    const listed = await request(app).get('/api/orders').set(otherAuth);
+    expect(listed.body.orders).toEqual([]);
+  });
+});
