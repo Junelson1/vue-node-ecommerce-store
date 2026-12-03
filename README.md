@@ -121,4 +121,4 @@ npm test
 - **Vue 3, not React** — the author's main frontend framework; the Singapore roles targeted are Vue-first.
 - **PostgreSQL, not MongoDB** — the store needs relational integrity (orders ↔ order_items, stock decrements).
 - **Prices in SGD** — the target market is Singapore; all seed prices are SGD.
-- **Small daily commits** — one feature per commit, each with a test, so the Git history itself shows steady shipping.
+- **One feature per commit, each with a test** — the repo is managed like any normal human-run project: small, focused commits, so the Git history itself shows steady shipping.
