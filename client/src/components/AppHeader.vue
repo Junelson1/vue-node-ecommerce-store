@@ -10,6 +10,7 @@ const cart = useCartStore()
       <nav class="nav">
         <RouterLink to="/">Shop</RouterLink>
         <RouterLink to="/cart">Cart ({{ cart.count }})</RouterLink>
+        <RouterLink to="/orders">Orders</RouterLink>
         <RouterLink to="/login">Login</RouterLink>
         <RouterLink to="/register">Register</RouterLink>
       </nav>
