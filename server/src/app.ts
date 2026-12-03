@@ -1,6 +1,7 @@
 import express from 'express';
 import { authRouter } from './routes/auth.js';
 import { cartRouter } from './routes/cart.js';
+import { ordersRouter } from './routes/orders.js';
 import { productsRouter } from './routes/products.js';
 import { errorHandler, notFound } from './middleware/errors.js';
 
@@ -15,6 +16,7 @@ export function createApp() {
   app.use('/api/auth', authRouter);
   app.use('/api/products', productsRouter);
   app.use('/api/cart', cartRouter);
+  app.use('/api/orders', ordersRouter);
 
   app.use(notFound);
   app.use(errorHandler);

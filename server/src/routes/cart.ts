@@ -87,6 +87,16 @@ function memoryRemove(userId: string, productId: string): boolean {
   return memoryCarts.get(userId)?.delete(productId) ?? false;
 }
 
+/** Read the in-memory cart (used by the orders fallback when no DB is up). */
+export function getMemoryCart(userId: string): Cart {
+  return memoryCart(userId);
+}
+
+/** Empty the in-memory cart (used after an in-memory checkout). */
+export function clearMemoryCart(userId: string): void {
+  memoryCarts.delete(userId);
+}
+
 function parseQuantity(value: unknown): number | null {
   if (typeof value !== 'number' || !Number.isInteger(value)) return null;
   return value;
