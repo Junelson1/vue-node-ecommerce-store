@@ -2,7 +2,7 @@
 
 A full-stack e-commerce store built to demonstrate production-style engineering, not a tutorial clone: real authentication, a relational data model, a documented REST API, tests, CI, and a deployed demo (coming in the roadmap below).
 
-> **Status:** Auth, products, cart and orders now read/write PostgreSQL (with a no-database fallback for local dev). Stripe test mode is next.
+> **Status:** Auth, products, cart and orders now read/write PostgreSQL (with a no-database fallback for local dev). Stripe test mode is wired up on the API (PaymentIntent + webhook, order goes pending → paid); set `STRIPE_SECRET_KEY` to enable it — the client checkout UI is still to do.
 
 ## The problem
 
@@ -18,7 +18,7 @@ Most portfolio e-commerce demos are a frontend with a fake cart. This project an
 | Auth | JWT + bcryptjs |
 | Tests | Vitest + Supertest (server) |
 | CI | GitHub Actions — install, typecheck, test on every push |
-| Payments | Stripe test mode (planned, not yet integrated) |
+| Payments | Stripe test mode (PaymentIntent + webhook on the API; client checkout UI still to do) |
 
 ## Architecture
 
@@ -31,7 +31,7 @@ flowchart LR
   API --> Cart[Cart routes<br/>PostgreSQL + fallback]
   API --> Orders[Order routes<br/>checkout + history]
   API --> DB[(PostgreSQL<br/>users, products,<br/>orders, order_items)]
-  API --> Stripe[Stripe test mode<br/>planned]
+  API --> Stripe[Stripe test mode<br/>PaymentIntent + webhook]
 ```
 
 ## Project layout
@@ -103,6 +103,8 @@ npm test
 | DELETE | `/api/cart/items/:productId` | Remove a line |
 | DELETE | `/api/cart` | Clear the cart |
 | POST | `/api/orders` | Checkout: order from cart, snapshots prices, decrements stock, clears cart |
+| POST | `/api/orders/:id/pay` | Create a Stripe PaymentIntent for a pending order (503 without `STRIPE_SECRET_KEY`) |
+| POST | `/api/payments/webhook` | Stripe webhook — `payment_intent.succeeded` marks the order paid (idempotent) |
 | GET | `/api/orders` | The user's order history |
 | GET | `/api/orders/:id` | One order (own orders only) |
 
@@ -112,7 +114,8 @@ npm test
 - [x] Wire Postgres: `pg` pool, users and products served from PostgreSQL (no-database fallback kept for local dev)
 - [x] Cart, persisted: cart_items table, add/remove/update, totals in SGD
 - [x] Orders + checkout flow: orders/order_items writes, order history page
-- [ ] Stripe test mode: PaymentIntent, webhook handler (idempotent), order status transitions
+- [x] Stripe test mode: PaymentIntent, webhook handler (idempotent), order status transitions (pending → paid)
+- [ ] Client checkout UI: Stripe.js + test card (4242 4242 4242 4242), pay from the Orders page
 - [ ] Admin dashboard: product CRUD UI, stock management, order list
 - [ ] Polish: search + filters, pagination, unit + integration test coverage, deploy (frontend + API) and link the live demo here
 
