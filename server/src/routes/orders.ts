@@ -31,6 +31,39 @@ function warnDbUnavailable(err: unknown) {
   }
 }
 
+/* --- Stripe payment helpers (in-memory fallback) ---------------------- */
+
+/** One of the user's in-memory orders, or null. */
+export function getMemoryOrder(userId: string, orderId: string): Order | null {
+  return (memoryOrders.get(userId) ?? []).find((o) => o.id === orderId) ?? null;
+}
+
+/** Record the PaymentIntent id on an in-memory order. */
+export function setMemoryOrderPaymentIntent(
+  userId: string,
+  orderId: string,
+  paymentIntentId: string,
+): void {
+  const order = getMemoryOrder(userId, orderId);
+  if (order) order.stripePaymentIntentId = paymentIntentId;
+}
+
+/**
+ * Mark an in-memory order paid by its PaymentIntent id. Idempotent:
+ * an already-paid order is returned unchanged. Returns null when no
+ * order carries that intent id.
+ */
+export function markMemoryOrderPaidByIntent(paymentIntentId: string): Order | null {
+  for (const orders of memoryOrders.values()) {
+    const order = orders.find((o) => o.stripePaymentIntentId === paymentIntentId);
+    if (order) {
+      if (order.status === 'pending') order.status = 'paid';
+      return order;
+    }
+  }
+  return null;
+}
+
 function createMemoryOrder(userId: string): Order {
   const cart = getMemoryCart(userId);
   if (cart.items.length === 0) throw new EmptyCartError();

@@ -15,6 +15,7 @@ export interface Order {
   status: 'pending' | 'paid' | 'fulfilled' | 'cancelled' | 'refunded';
   totalCents: number;
   currency: 'SGD';
+  stripePaymentIntentId?: string;
   items: OrderItem[];
   createdAt: string;
 }
@@ -24,6 +25,7 @@ interface OrderRow extends QueryResultRow {
   user_id: string;
   status: string;
   total_cents: number;
+  stripe_payment_intent_id: string | null;
   created_at: Date;
 }
 
@@ -57,6 +59,7 @@ function rowsToOrder(orderRow: OrderRow, itemRows: OrderItemRow[]): Order {
     status: orderRow.status as Order['status'],
     totalCents: orderRow.total_cents,
     currency: 'SGD',
+    stripePaymentIntentId: orderRow.stripe_payment_intent_id ?? undefined,
     items: itemRows.map((row) => ({
       productId: row.product_id,
       productName: row.product_name,
@@ -106,7 +109,7 @@ export async function createOrderFromCart(userId: string): Promise<Order> {
     const { rows: orderRows } = await client.query<OrderRow>(
       `INSERT INTO orders (user_id, status, total_cents, currency)
        VALUES ($1, 'pending', $2, 'SGD')
-       RETURNING id, user_id, status, total_cents, created_at`,
+       RETURNING id, user_id, status, total_cents, stripe_payment_intent_id, created_at`,
       [userId, totalCents],
     );
     const orderRow = orderRows[0];
@@ -143,7 +146,7 @@ export async function createOrderFromCart(userId: string): Promise<Order> {
 /** The user's orders, newest first, each with its items. */
 export async function listOrders(userId: string): Promise<Order[]> {
   const { rows } = await query<OrderRow>(
-    `SELECT id, user_id, status, total_cents, created_at
+    `SELECT id, user_id, status, total_cents, stripe_payment_intent_id, created_at
      FROM orders WHERE user_id = $1 ORDER BY created_at DESC`,
     [userId],
   );
@@ -155,10 +158,47 @@ export async function listOrders(userId: string): Promise<Order[]> {
 /** One of the user's orders, or null when it is not theirs / does not exist. */
 export async function getOrder(userId: string, orderId: string): Promise<Order | null> {
   const { rows } = await query<OrderRow>(
-    `SELECT id, user_id, status, total_cents, created_at
+    `SELECT id, user_id, status, total_cents, stripe_payment_intent_id, created_at
      FROM orders WHERE id = $1 AND user_id = $2`,
     [orderId, userId],
   );
   if (!rows.length) return null;
   return rowsToOrder(rows[0], await loadItems(rows[0].id));
+}
+
+/* --- Stripe payment helpers (database) -------------------------------- */
+
+/** Record the PaymentIntent id on a database order. */
+export async function setOrderPaymentIntent(
+  orderId: string,
+  paymentIntentId: string,
+): Promise<void> {
+  await query(
+    'UPDATE orders SET stripe_payment_intent_id = $2 WHERE id = $1',
+    [orderId, paymentIntentId],
+  );
+}
+
+/**
+ * Mark a database order paid by its PaymentIntent id. Idempotent: only a
+ * pending order transitions to paid; an already-paid order is returned
+ * unchanged. Returns null when no order carries that intent id.
+ */
+export async function markOrderPaidByPaymentIntent(
+  paymentIntentId: string,
+): Promise<Order | null> {
+  const { rows } = await query<OrderRow>(
+    `UPDATE orders SET status = 'paid'
+     WHERE stripe_payment_intent_id = $1 AND status = 'pending'
+     RETURNING id, user_id, status, total_cents, stripe_payment_intent_id, created_at`,
+    [paymentIntentId],
+  );
+  if (rows.length) return rowsToOrder(rows[0], await loadItems(rows[0].id));
+  const { rows: existing } = await query<OrderRow>(
+    `SELECT id, user_id, status, total_cents, stripe_payment_intent_id, created_at
+     FROM orders WHERE stripe_payment_intent_id = $1`,
+    [paymentIntentId],
+  );
+  if (!existing.length) return null;
+  return rowsToOrder(existing[0], await loadItems(existing[0].id));
 }
