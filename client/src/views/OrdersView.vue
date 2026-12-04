@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted } from 'vue'
+import CheckoutPayment from '../components/CheckoutPayment.vue'
 import { useOrdersStore } from '../stores/orders'
 
 const orders = useOrdersStore()
@@ -28,8 +29,10 @@ function formatDate(iso: string) {
     <h1>Orders</h1>
     <p v-if="orders.lastOrder" class="notice">
       Order {{ orders.lastOrder.id }} placed — {{ formatTotal(orders.lastOrder.totalCents) }}.
-      Status: {{ orders.lastOrder.status }}. Payment is not wired up yet, so the order stays
-      pending until Stripe test mode lands.
+      Status: {{ orders.lastOrder.status }}.
+      <span v-if="orders.lastOrder.status === 'pending'">
+        Pay for it below with a test card.
+      </span>
     </p>
     <div v-if="orders.orders.length === 0">
       <p>No orders yet. <RouterLink to="/">Go shopping →</RouterLink></p>
@@ -44,6 +47,11 @@ function formatDate(iso: string) {
             {{ formatTotal(item.unitPriceCents * item.quantity) }}
           </li>
         </ul>
+        <CheckoutPayment
+          v-if="order.status === 'pending'"
+          :order-id="order.id"
+          :total-cents="order.totalCents"
+        />
       </li>
     </ul>
   </div>
