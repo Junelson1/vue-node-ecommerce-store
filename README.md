@@ -2,7 +2,7 @@
 
 A full-stack e-commerce store built to demonstrate production-style engineering, not a tutorial clone: real authentication, a relational data model, a documented REST API, tests, CI, and a deployed demo (coming in the roadmap below).
 
-> **Status:** Auth, products, cart and orders now read/write PostgreSQL (with a no-database fallback for local dev). Stripe test mode is wired up on the API (PaymentIntent + webhook, order goes pending → paid); set `STRIPE_SECRET_KEY` to enable it — the client checkout UI is still to do.
+> **Status:** Auth, products, cart and orders now read/write PostgreSQL (with a no-database fallback for local dev). Stripe test mode is wired up end to end: PaymentIntent + webhook on the API and a checkout card form on the Orders page — set `STRIPE_SECRET_KEY` and `VITE_STRIPE_PUBLISHABLE_KEY` (test mode) to try a test payment.
 
 ## The problem
 
@@ -18,7 +18,7 @@ Most portfolio e-commerce demos are a frontend with a fake cart. This project an
 | Auth | JWT + bcryptjs |
 | Tests | Vitest + Supertest (server) |
 | CI | GitHub Actions — install, typecheck, test on every push |
-| Payments | Stripe test mode (PaymentIntent + webhook on the API; client checkout UI still to do) |
+| Payments | Stripe test mode (PaymentIntent + webhook on the API, Stripe.js card form on the Orders page) |
 
 ## Architecture
 
@@ -69,6 +69,7 @@ npm run dev
 
 # Frontend (port 5173)
 cd client
+cp .env.example .env   # set VITE_STRIPE_PUBLISHABLE_KEY (test mode, optional)
 npm install
 npm run dev
 ```
@@ -115,7 +116,7 @@ npm test
 - [x] Cart, persisted: cart_items table, add/remove/update, totals in SGD
 - [x] Orders + checkout flow: orders/order_items writes, order history page
 - [x] Stripe test mode: PaymentIntent, webhook handler (idempotent), order status transitions (pending → paid)
-- [ ] Client checkout UI: Stripe.js + test card (4242 4242 4242 4242), pay from the Orders page
+- [x] Client checkout UI: Stripe.js card form on the Orders page, test card 4242 4242 4242 4242
 - [ ] Admin dashboard: product CRUD UI, stock management, order list
 - [ ] Polish: search + filters, pagination, unit + integration test coverage, deploy (frontend + API) and link the live demo here
 
