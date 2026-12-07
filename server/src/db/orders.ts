@@ -166,6 +166,17 @@ export async function getOrder(userId: string, orderId: string): Promise<Order |
   return rowsToOrder(rows[0], await loadItems(rows[0].id));
 }
 
+/** Every order, newest first — admin dashboard only. */
+export async function listAllOrders(): Promise<Order[]> {
+  const { rows } = await query<OrderRow>(
+    `SELECT id, user_id, status, total_cents, stripe_payment_intent_id, created_at
+     FROM orders ORDER BY created_at DESC`,
+  );
+  return Promise.all(
+    rows.map(async (row) => rowsToOrder(row, await loadItems(row.id))),
+  );
+}
+
 /* --- Stripe payment helpers (database) -------------------------------- */
 
 /** Record the PaymentIntent id on a database order. */

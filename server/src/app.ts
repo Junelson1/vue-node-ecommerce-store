@@ -1,4 +1,5 @@
 import express from 'express';
+import { adminRouter } from './routes/admin.js';
 import { authRouter } from './routes/auth.js';
 import { cartRouter } from './routes/cart.js';
 import { ordersRouter } from './routes/orders.js';
@@ -20,6 +21,7 @@ export function createApp() {
   });
 
   app.use('/api/auth', authRouter);
+  app.use('/api/admin', adminRouter);
   app.use('/api/products', productsRouter);
   app.use('/api/cart', cartRouter);
   app.use('/api/orders', ordersRouter);

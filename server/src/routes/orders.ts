@@ -48,6 +48,11 @@ export function setMemoryOrderPaymentIntent(
   if (order) order.stripePaymentIntentId = paymentIntentId;
 }
 
+/** Every in-memory order, newest first — admin dashboard fallback when no database. */
+export function listAllMemoryOrders(): Order[] {
+  return [...memoryOrders.values()].flat();
+}
+
 /**
  * Mark an in-memory order paid by its PaymentIntent id. Idempotent:
  * an already-paid order is returned unchanged. Returns null when no
