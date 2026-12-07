@@ -2,7 +2,7 @@
 
 A full-stack e-commerce store built to demonstrate production-style engineering, not a tutorial clone: real authentication, a relational data model, a documented REST API, tests, CI, and a deployed demo (coming in the roadmap below).
 
-> **Status:** Auth, products, cart and orders now read/write PostgreSQL (with a no-database fallback for local dev). Stripe test mode is wired up end to end: PaymentIntent + webhook on the API and a checkout card form on the Orders page — set `STRIPE_SECRET_KEY` and `VITE_STRIPE_PUBLISHABLE_KEY` (test mode) to try a test payment.
+> **Status:** Auth, products, cart and orders now read/write PostgreSQL (with a no-database fallback for local dev). Stripe test mode is wired up end to end: PaymentIntent + webhook on the API and a checkout card form on the Orders page — set `STRIPE_SECRET_KEY` and `VITE_STRIPE_PUBLISHABLE_KEY` (test mode) to try a test payment. The admin dashboard is in too: product CRUD, stock management and an all-orders list at `/admin` (admin role only — set it in the database with `UPDATE users SET role = 'admin' WHERE email = 'you@example.com';`).
 
 ## The problem
 
@@ -40,9 +40,9 @@ flowchart LR
 vue-node-ecommerce-store/
 ├── client/                 # Vue 3 + TS + Vite SPA
 │   └── src/
-│       ├── views/          # Home, ProductDetail, Cart, Login, Register
+│       ├── views/          # Home, ProductDetail, Cart, Login, Register, Admin
 │       ├── components/     # ProductCard, AppHeader
-│       ├── stores/         # Pinia: products, cart, auth
+│       ├── stores/         # Pinia: products, cart, auth, orders, payments, admin
 │       └── router/         # Vue Router
 ├── server/                 # Express + TS API
 │   ├── src/
@@ -97,7 +97,11 @@ npm test
 | POST | `/api/auth/login` | Returns JWT |
 | GET | `/api/products` | List seed products, `?category=` filter |
 | GET | `/api/products/:id` | Single product |
-| POST | `/api/products` | Create (auth required, placeholder) |
+| POST | `/api/products` | Create (admin only) |
+| PATCH | `/api/products/:id` | Update price, stock, name, category (admin only) |
+| DELETE | `/api/products/:id` | Deactivate (admin only) |
+| GET | `/api/admin/products` | Full catalogue incl. deactivated (admin only) |
+| GET | `/api/admin/orders` | Every order, newest first (admin only) |
 | GET | `/api/cart` | The user's cart, totals in SGD cents |
 | POST | `/api/cart/items` | Add to cart (validates stock) |
 | PATCH | `/api/cart/items/:productId` | Set quantity (0 removes) |
@@ -117,7 +121,7 @@ npm test
 - [x] Orders + checkout flow: orders/order_items writes, order history page
 - [x] Stripe test mode: PaymentIntent, webhook handler (idempotent), order status transitions (pending → paid)
 - [x] Client checkout UI: Stripe.js card form on the Orders page, test card 4242 4242 4242 4242
-- [ ] Admin dashboard: product CRUD UI, stock management, order list
+- [x] Admin dashboard: product CRUD UI, stock management, order list (`/admin`, admin role only)
 - [ ] Polish: search + filters, pagination, unit + integration test coverage, deploy (frontend + API) and link the live demo here
 
 ## Decisions (so far)
