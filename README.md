@@ -122,7 +122,20 @@ npm test
 - [x] Stripe test mode: PaymentIntent, webhook handler (idempotent), order status transitions (pending → paid)
 - [x] Client checkout UI: Stripe.js card form on the Orders page, test card 4242 4242 4242 4242
 - [x] Admin dashboard: product CRUD UI, stock management, order list (`/admin`, admin role only)
-- [ ] Polish: search + filters, pagination, unit + integration test coverage, deploy (frontend + API) and link the live demo here
+- [x] Deploy: single service serves client + API (see Deploy below); live demo link to add once hosted
+- [ ] Polish: search + filters, pagination, unit + integration test coverage
+
+## Deploy
+
+One service serves both parts: the server also serves the built client
+(`client/dist`), so the client's relative `/api` calls work without the Vite
+dev proxy. Build with `npm run build`, then start with `npm --prefix server start`.
+
+- **Render (free):** one Web Service from this repo — build command
+  `npm install && npm run build`, start command `npm --prefix server start`.
+  Set `DATABASE_URL` (Render PostgreSQL), `JWT_SECRET`, and optionally the
+  Stripe test keys. Without `DATABASE_URL` the API serves seed data, so the
+  demo still loads, but carts and orders won't persist.
 
 ## Decisions (so far)
 
