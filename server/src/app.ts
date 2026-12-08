@@ -1,4 +1,7 @@
 import express from 'express';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { adminRouter } from './routes/admin.js';
 import { authRouter } from './routes/auth.js';
 import { cartRouter } from './routes/cart.js';
@@ -26,6 +29,18 @@ export function createApp() {
   app.use('/api/cart', cartRouter);
   app.use('/api/orders', ordersRouter);
   app.use('/api/orders', payRouter);
+
+  // Serve the built client (client/dist) from the same service, so the
+  // client's relative /api calls reach this server in production without
+  // the Vite dev proxy. Skipped when no client build exists (dev/tests).
+  const clientDist = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');
+  if (fs.existsSync(clientDist)) {
+    app.use(express.static(clientDist));
+    app.get('*', (req, res, next) => {
+      if (req.path.startsWith('/api')) return next();
+      res.sendFile(path.join(clientDist, 'index.html'));
+    });
+  }
 
   app.use(notFound);
   app.use(errorHandler);
