@@ -52,6 +52,14 @@ export class EmptyCartError extends Error {
   }
 }
 
+/** Thrown when a single-product order exceeds available stock. */
+export class InsufficientStockError extends Error {
+  constructor(productName: string, stock: number) {
+    super(`Only ${stock} in stock for ${productName}`);
+    this.name = 'InsufficientStockError';
+  }
+}
+
 function rowsToOrder(orderRow: OrderRow, itemRows: OrderItemRow[]): Order {
   return {
     id: orderRow.id,
@@ -143,6 +151,73 @@ export async function createOrderFromCart(userId: string): Promise<Order> {
   }
 }
 
+/**
+ * Create a pending order for a single product (chat buy), in one
+ * transaction: snapshot the price/name, insert the order and its item,
+ * and decrement stock. Returns null when the product does not exist or
+ * is inactive; throws InsufficientStockError when stock is too low.
+ */
+export async function createOrderForProduct(
+  userId: string,
+  productId: string,
+  quantity: number,
+): Promise<Order | null> {
+  const client: PoolClient = await getPool().connect();
+  try {
+    await client.query('BEGIN');
+    const { rows: productRows } = await client.query<{
+      id: string;
+      name: string;
+      price_cents: number;
+      stock: number;
+    }>(
+      `SELECT id, name, price_cents, stock FROM products
+       WHERE is_active = TRUE AND (id::text = $1 OR slug = $1)`,
+      [productId],
+    );
+    if (!productRows.length) {
+      await client.query('ROLLBACK');
+      return null;
+    }
+    const product = productRows[0];
+    if (product.stock < quantity) {
+      await client.query('ROLLBACK');
+      throw new InsufficientStockError(product.name, product.stock);
+    }
+    const totalCents = product.price_cents * quantity;
+    const { rows: orderRows } = await client.query<OrderRow>(
+      `INSERT INTO orders (user_id, status, total_cents, currency)
+       VALUES ($1, 'pending', $2, 'SGD')
+       RETURNING id, user_id, status, total_cents, stripe_payment_intent_id, created_at`,
+      [userId, totalCents],
+    );
+    const orderRow = orderRows[0];
+    await client.query(
+      `INSERT INTO order_items (order_id, product_id, product_name, unit_price_cents, quantity)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [orderRow.id, product.id, product.name, product.price_cents, quantity],
+    );
+    const { rowCount } = await client.query(
+      'UPDATE products SET stock = stock - $2 WHERE id = $1 AND stock >= $2',
+      [product.id, quantity],
+    );
+    if (!rowCount) {
+      throw new InsufficientStockError(product.name, product.stock);
+    }
+    await client.query('COMMIT');
+    return rowsToOrder(orderRow, await loadItems(orderRow.id));
+  } catch (err) {
+    try {
+      await client.query('ROLLBACK');
+    } catch {
+      // Already rolled back, committed, or the connection is gone.
+    }
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
 /** The user's orders, newest first, each with its items. */
 export async function listOrders(userId: string): Promise<Order[]> {
   const { rows } = await query<OrderRow>(
@@ -188,6 +263,28 @@ export async function setOrderPaymentIntent(
     'UPDATE orders SET stripe_payment_intent_id = $2 WHERE id = $1',
     [orderId, paymentIntentId],
   );
+}
+
+/**
+ * Mark a database order paid by its id. Idempotent: only a pending
+ * order transitions to paid; an already-paid order is returned
+ * unchanged. Returns null when the order does not exist.
+ */
+export async function markOrderPaid(orderId: string): Promise<Order | null> {
+  const { rows } = await query<OrderRow>(
+    `UPDATE orders SET status = 'paid'
+     WHERE id = $1 AND status = 'pending'
+     RETURNING id, user_id, status, total_cents, stripe_payment_intent_id, created_at`,
+    [orderId],
+  );
+  if (rows.length) return rowsToOrder(rows[0], await loadItems(rows[0].id));
+  const { rows: existing } = await query<OrderRow>(
+    `SELECT id, user_id, status, total_cents, stripe_payment_intent_id, created_at
+     FROM orders WHERE id = $1`,
+    [orderId],
+  );
+  if (!existing.length) return null;
+  return rowsToOrder(existing[0], await loadItems(existing[0].id));
 }
 
 /**

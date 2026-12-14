@@ -10,6 +10,7 @@ import {
 import type { Order } from '../db/orders.js';
 import { isConnectionError } from '../db/pool.js';
 import { clearMemoryCart, getMemoryCart } from './cart.js';
+import type { Product } from '../types.js';
 
 /**
  * Orders live in PostgreSQL (orders + order_items tables in db/schema.sql).
@@ -61,6 +62,49 @@ export function listAllMemoryOrders(): Order[] {
 export function markMemoryOrderPaidByIntent(paymentIntentId: string): Order | null {
   for (const orders of memoryOrders.values()) {
     const order = orders.find((o) => o.stripePaymentIntentId === paymentIntentId);
+    if (order) {
+      if (order.status === 'pending') order.status = 'paid';
+      return order;
+    }
+  }
+  return null;
+}
+
+/** Create an in-memory order for a single product (chat buy fallback). */
+export function createMemoryOrderForProduct(
+  userId: string,
+  product: Product,
+  quantity: number,
+): Order {
+  const order: Order = {
+    id: `order-${memoryNextId++}`,
+    userId,
+    status: 'pending',
+    totalCents: product.priceCents * quantity,
+    currency: 'SGD',
+    items: [
+      {
+        productId: product.id,
+        productName: product.name,
+        unitPriceCents: product.priceCents,
+        quantity,
+      },
+    ],
+    createdAt: new Date().toISOString(),
+  };
+  const orders = memoryOrders.get(userId) ?? [];
+  orders.unshift(order);
+  memoryOrders.set(userId, orders);
+  return order;
+}
+
+/**
+ * Mark an in-memory order paid by its id. Idempotent: an already-paid
+ * order is returned unchanged. Returns null when it does not exist.
+ */
+export function markMemoryOrderPaid(orderId: string): Order | null {
+  for (const orders of memoryOrders.values()) {
+    const order = orders.find((o) => o.id === orderId);
     if (order) {
       if (order.status === 'pending') order.status = 'paid';
       return order;
