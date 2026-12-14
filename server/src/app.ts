@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { adminRouter } from './routes/admin.js';
 import { authRouter } from './routes/auth.js';
 import { cartRouter } from './routes/cart.js';
+import { chatRouter } from './routes/chat.js';
 import { ordersRouter } from './routes/orders.js';
 import { payRouter, webhookHandler } from './routes/payments.js';
 import { productsRouter } from './routes/products.js';
@@ -27,6 +28,7 @@ export function createApp() {
   app.use('/api/admin', adminRouter);
   app.use('/api/products', productsRouter);
   app.use('/api/cart', cartRouter);
+  app.use('/api/chat', chatRouter);
   app.use('/api/orders', ordersRouter);
   app.use('/api/orders', payRouter);
 
