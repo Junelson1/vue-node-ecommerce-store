@@ -157,3 +157,41 @@
   against a real database yet (see verification above).
 - GitHub push is not done from here — the user approves pushes once, when all
   the work is done. These commits are local only for now.
+
+## Buy from chat — Stripe Checkout (11 Dec 2026, local only, not pushed)
+
+- POST /api/orders/:orderId/checkout (auth) creates a Stripe Checkout
+  Session for a pending order (SGD line items from the order, metadata
+  order_id) and returns the hosted checkout URL + session id. Without
+  STRIPE_SECRET_KEY it answers 503, same as the pay endpoint.
+- Webhook handles checkout.session.completed: marks the order paid via
+  metadata order_id (falling back to the session's payment_intent),
+  idempotently, and records the intent id on the order. Signature
+  verification behaviour unchanged.
+- POST /api/chat/buy (auth) is the one-call chat shortcut: body
+  { productId, quantity } validates the product (404 unknown/inactive,
+  409 over stock, 400 bad quantity), creates a pending order for that
+  product, and returns the Checkout Session URL. Without a Stripe key
+  it still creates the order and answers 503 with the order id.
+- New db helpers: createOrderForProduct (single-product order in a
+  transaction, decrements stock) + markOrderPaid (by order id);
+  in-memory mirrors createMemoryOrderForProduct + markMemoryOrderPaid.
+  createCheckoutSession is shared by the checkout and chat endpoints.
+- Success/cancel redirect URLs come from APP_URL (default
+  http://localhost:3000): /checkout/success?session_id=... and
+  /checkout/cancelled?order_id=... — no client success/cancel page
+  exists yet; add one before going live.
+- Verified 11 Dec: server typecheck clean, client typecheck clean,
+  full server suite 39/39 tests pass (28 before + 11 new: checkout
+  401/404/503/409, webhook checkout.session.completed marking paid +
+  idempotent redelivery, chat buy 401/400/404/409 + order created on
+  503). No live PostgreSQL here, so the database path is typechecked
+  and code-reviewed but only the in-memory fallback is exercised by
+  tests. No Stripe keys used or committed (test mode only).
+- Local commits (not pushed): fc44a8a add single-product order helpers,
+  395a3b8 add checkout session endpoint, 060c028 handle checkout
+  session completed webhook, 2320745 add chat buy endpoint, 692ca02
+  cover checkout and chat buy with tests.
+- Still to go live: deploy (Render), then set STRIPE_SECRET_KEY
+  (test mode) + STRIPE_WEBHOOK_SECRET + APP_URL on the server, and
+  register the webhook endpoint in Stripe.
