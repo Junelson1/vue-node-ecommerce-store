@@ -233,6 +233,33 @@ export async function webhookHandler(req: Request, res: Response, next: NextFunc
     } else if (event.type === 'payment_intent.payment_failed') {
       const intent = event.data.object as Stripe.PaymentIntent;
       console.warn('[payments] payment failed for PaymentIntent', intent.id);
+    } else if (event.type === 'checkout.session.completed') {
+      const session = event.data.object as Stripe.Checkout.Session;
+      const orderId = session.metadata?.order_id;
+      const paymentIntentId =
+        typeof session.payment_intent === 'string' ? session.payment_intent : null;
+      let paid: Order | null = null;
+      if (orderId) {
+        paid = await markPaidByOrderId(orderId);
+        if (paid && paymentIntentId) {
+          // Record the intent id too, so a later payment_intent event
+          // for the same payment still finds this order.
+          try {
+            await setOrderPaymentIntent(paid.id, paymentIntentId);
+          } catch (err) {
+            if (isConnectionError(err)) {
+              setMemoryOrderPaymentIntent(paid.userId, paid.id, paymentIntentId);
+            } else {
+              throw err;
+            }
+          }
+        }
+      } else if (paymentIntentId) {
+        paid = await markPaid(paymentIntentId);
+      }
+      if (!paid) {
+        console.warn('[payments] webhook: no order for Checkout Session', session.id);
+      }
     }
     res.json({ received: true });
   } catch (err) {
