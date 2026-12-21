@@ -31,38 +31,103 @@ onMounted(() => {
   void cart.fetchCart()
 })
 
-const total = computed(
-  () =>
-    new Intl.NumberFormat('en-SG', { style: 'currency', currency: 'SGD' }).format(
-      cart.totalCents / 100,
-    ),
-)
+function formatPrice(cents: number): string {
+  return new Intl.NumberFormat('en-SG', { style: 'currency', currency: 'SGD' }).format(cents / 100)
+}
+
+const total = computed(() => formatPrice(cart.totalCents))
 </script>
 
 <template>
   <div>
-    <h1>Cart</h1>
-    <p v-if="!cart.synced" class="notice">
-      The cart is stored locally in this browser. Log in to have it saved on your account.
-    </p>
-    <div v-if="cart.lines.length === 0">
-      <p>Your cart is empty. <RouterLink to="/">Go shopping →</RouterLink></p>
+    <div class="page-head">
+      <h1>Your cart</h1>
+      <p v-if="cart.lines.length > 0">
+        {{ cart.count }} {{ cart.count === 1 ? 'item' : 'items' }} — review, then check out.
+      </p>
     </div>
-    <div v-else>
-      <ul>
-        <li v-for="line in cart.lines" :key="line.productId">
-          {{ line.name }} × {{ line.quantity }}
-          <button class="btn btn-secondary" @click="cart.updateQuantity(line.productId, line.quantity - 1)">−</button>
-          <button class="btn btn-secondary" @click="cart.updateQuantity(line.productId, line.quantity + 1)">+</button>
-          <button class="btn btn-secondary" @click="cart.remove(line.productId)">Remove</button>
+
+    <p v-if="!cart.synced && cart.lines.length > 0" class="notice">
+      This cart is stored locally in your browser.
+      <RouterLink to="/login">Log in</RouterLink> to have it saved on your account.
+    </p>
+
+    <div v-if="cart.lines.length === 0" class="state">
+      <svg
+        width="64"
+        height="64"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="8" cy="21" r="1" />
+        <circle cx="19" cy="21" r="1" />
+        <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
+      </svg>
+      <h2>Your cart is empty</h2>
+      <p>Add something from the catalogue and it will show up here.</p>
+      <RouterLink class="btn" to="/">Go shopping</RouterLink>
+    </div>
+
+    <div v-else class="cart-layout">
+      <ul class="line-list">
+        <li v-for="line in cart.lines" :key="line.productId" class="line-item">
+          <span class="line-name">
+            {{ line.name }}
+            <span class="order-date"> — {{ formatPrice(line.priceCents) }} each</span>
+          </span>
+          <span class="qty">
+            <button
+              class="qty-btn"
+              type="button"
+              :aria-label="`Decrease quantity of ${line.name}`"
+              @click="cart.updateQuantity(line.productId, line.quantity - 1)"
+            >
+              −
+            </button>
+            <span class="qty-value" :aria-label="`Quantity: ${line.quantity}`">
+              {{ line.quantity }}
+            </span>
+            <button
+              class="qty-btn"
+              type="button"
+              :aria-label="`Increase quantity of ${line.name}`"
+              @click="cart.updateQuantity(line.productId, line.quantity + 1)"
+            >
+              +
+            </button>
+          </span>
+          <span class="price">{{ formatPrice(line.priceCents * line.quantity) }}</span>
+          <button
+            class="btn btn-danger"
+            type="button"
+            :aria-label="`Remove ${line.name} from cart`"
+            @click="cart.remove(line.productId)"
+          >
+            Remove
+          </button>
         </li>
       </ul>
-      <p><strong>Total: {{ total }}</strong></p>
-      <p v-if="checkoutError" class="notice">{{ checkoutError }}</p>
-      <button class="btn" :disabled="checkingOut" @click="checkout">
-        {{ checkingOut ? 'Placing order…' : 'Checkout' }}
-      </button>
-      <button class="btn btn-secondary" @click="cart.clear()">Clear cart</button>
+
+      <aside class="summary" aria-label="Order summary">
+        <h2>Order summary</h2>
+        <div class="summary-total">
+          <span>Total</span>
+          <span class="price">{{ total }}</span>
+        </div>
+        <p v-if="checkoutError" class="error-box" role="alert">{{ checkoutError }}</p>
+        <button class="btn btn-block" type="button" :disabled="checkingOut" @click="checkout">
+          {{ checkingOut ? 'Placing order…' : 'Checkout' }}
+        </button>
+        <button class="btn btn-secondary btn-block" type="button" @click="cart.clear()">
+          Clear cart
+        </button>
+        <RouterLink class="btn btn-secondary btn-block" to="/">Continue shopping</RouterLink>
+      </aside>
     </div>
   </div>
 </template>
