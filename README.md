@@ -132,10 +132,15 @@ One service serves both parts: the server also serves the built client
 dev proxy. Build with `npm run build`, then start with `npm --prefix server start`.
 
 - **Render (free):** one Web Service from this repo — build command
-  `npm install && npm run build`, start command `npm --prefix server start`.
-  Set `DATABASE_URL` (Render PostgreSQL), `JWT_SECRET`, and optionally the
-  Stripe test keys. Without `DATABASE_URL` the API serves seed data, so the
-  demo still loads, but carts and orders won't persist.
+  `npm install --include=dev --prefix server && npm install --include=dev --prefix client && npm run build`
+  (server and client dependencies must be installed explicitly; a root
+  `npm install` alone does not install them), start command
+  `npm --prefix server start`. Set `DATABASE_URL` (Neon free PostgreSQL),
+  `JWT_SECRET`, `APP_URL`, and optionally the Stripe test keys. Without
+  `DATABASE_URL` the API serves seed data, so the demo still loads, but
+  carts and orders won't persist. Live demo:
+  https://vue-node-ecommerce-store.onrender.com (free tier sleeps after
+  idle, so the first load can take about a minute).
 
 ## Decisions (so far)
 
