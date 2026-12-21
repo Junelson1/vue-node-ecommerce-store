@@ -9,7 +9,10 @@ import AppHeader from './components/AppHeader.vue'
       <RouterView />
     </main>
     <footer class="footer">
-      <p>Vue Node Store — prices in SGD. Built with Vue 3 + Node.js + PostgreSQL.</p>
+      <p>
+        <strong>Vue Node Store</strong> — prices in SGD. Built with Vue 3 + Node.js +
+        PostgreSQL.
+      </p>
     </footer>
   </div>
 </template>
