@@ -195,3 +195,35 @@
 - Still to go live: deploy (Render), then set STRIPE_SECRET_KEY
   (test mode) + STRIPE_WEBHOOK_SECRET + APP_URL on the server, and
   register the webhook endpoint in Stripe.
+
+## UI/UX refresh (21 Dec 2026, local only, not pushed)
+
+- Applied a proper design system to the client (plain CSS, no new
+  dependencies): semantic colour tokens (emerald primary, orange CTA,
+  mint background), Rubik headings + Nunito Sans body from Google
+  Fonts, block layout with large sections, bold hover states and
+  220ms transitions.
+- Home gained a hero with a shop CTA, category filter chips (same
+  filter behaviour as the old select), benefit blocks, and loading /
+  empty / error states with retry. Product cards got a media area
+  (imageUrl when set, SVG placeholder otherwise), stock states
+  (in stock / only N left / out of stock) and an "Added" confirmation.
+- Restyled product detail (two-column), cart (line items, quantity
+  steppers, order summary panel, empty state), orders (order cards,
+  status badges, payment box), login/register (auth card,
+  autocomplete attributes), checkout success/cancelled (result card
+  with SVG icon) and the admin dashboard (form grid, product rows,
+  order cards). Header got an SVG logo mark and a cart count badge;
+  footer is now a dark block.
+- Accessibility pass: no emoji icons (inline SVG, aria-hidden when
+  decorative), visible focus rings, 44px+ touch targets, aria-labels
+  on icon/quantity controls, aria-pressed on filter chips, contrast
+  kept at 4.5:1+ for text (darker primary/accent shades for buttons),
+  prefers-reduced-motion respected, responsive down to small phones.
+- No server, route or data-contract changes. README deploy section
+  corrected to the build command Render actually uses (explicit
+  server/client installs) plus the live demo link.
+- Verified 21 Dec: client typecheck clean, client build succeeds,
+  server suite 39/39 tests pass, and a local smoke run of the built
+  server served the home page (200) and /api/products. Not pushed or
+  deployed — waiting on the user's approval, as usual.
