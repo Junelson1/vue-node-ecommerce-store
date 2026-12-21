@@ -17,15 +17,33 @@ async function submit() {
 </script>
 
 <template>
-  <div>
-    <h1>Register</h1>
-    <form class="form" @submit.prevent="submit">
-      <label>Name <input v-model="name" type="text" required /></label>
-      <label>Email <input v-model="email" type="email" required /></label>
-      <label>Password (min 8 characters) <input v-model="password" type="password" required minlength="8" /></label>
-      <p v-if="error" class="error">{{ error }}</p>
-      <button class="btn" type="submit">Create account</button>
-    </form>
-    <p>Already have an account? <RouterLink to="/login">Login</RouterLink></p>
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <h1>Create account</h1>
+      <p>Save your cart, place orders and check out with a test card.</p>
+      <form class="form" @submit.prevent="submit">
+        <label>
+          Name
+          <input v-model="name" type="text" autocomplete="name" required />
+        </label>
+        <label>
+          Email
+          <input v-model="email" type="email" autocomplete="email" required />
+        </label>
+        <label>
+          Password (min 8 characters)
+          <input
+            v-model="password"
+            type="password"
+            autocomplete="new-password"
+            required
+            minlength="8"
+          />
+        </label>
+        <p v-if="error" class="error-box" role="alert">{{ error }}</p>
+        <button class="btn btn-primary btn-block" type="submit">Create account</button>
+      </form>
+      <p class="auth-alt">Already have an account? <RouterLink to="/login">Login</RouterLink></p>
+    </div>
   </div>
 </template>
