@@ -86,20 +86,20 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div>
+  <div class="payment-box">
     <div v-if="stage === 'idle'">
       <button class="btn" :disabled="starting" @click="startPayment">
         {{ starting ? 'Starting payment…' : `Pay ${formatTotal(totalCents)}` }}
       </button>
     </div>
-    <div v-else-if="stage === 'card' || stage === 'confirming'">
-      <div ref="cardEl"></div>
+    <template v-else-if="stage === 'card' || stage === 'confirming'">
+      <div ref="cardEl" class="card-element"></div>
       <p class="notice">Test card: 4242 4242 4242 4242, any future expiry, any CVC.</p>
       <button class="btn" :disabled="stage === 'confirming'" @click="confirmPayment">
         {{ stage === 'confirming' ? 'Confirming…' : `Confirm payment ${formatTotal(totalCents)}` }}
       </button>
-    </div>
-    <p v-if="stage === 'done'" class="notice">Paid ✓ — {{ message }}</p>
-    <p v-else-if="message" class="notice">{{ message }}</p>
+    </template>
+    <p v-if="stage === 'done'" class="notice" role="status">Paid ✓ — {{ message }}</p>
+    <p v-else-if="message" class="notice" role="alert">{{ message }}</p>
   </div>
 </template>

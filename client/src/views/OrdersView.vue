@@ -22,11 +22,21 @@ function formatDate(iso: string) {
     minute: '2-digit',
   })
 }
+
+function statusClass(status: string) {
+  if (status === 'pending') return 'status status-pending'
+  if (status === 'paid') return 'status status-paid'
+  return 'status'
+}
 </script>
 
 <template>
   <div>
-    <h1>Orders</h1>
+    <div class="page-head">
+      <h1>Your orders</h1>
+      <p>Pending orders can be paid here with a Stripe test card.</p>
+    </div>
+
     <p v-if="orders.lastOrder" class="notice">
       Order {{ orders.lastOrder.id }} placed — {{ formatTotal(orders.lastOrder.totalCents) }}.
       Status: {{ orders.lastOrder.status }}.
@@ -34,17 +44,40 @@ function formatDate(iso: string) {
         Pay for it below with a test card.
       </span>
     </p>
-    <div v-if="orders.orders.length === 0">
-      <p>No orders yet. <RouterLink to="/">Go shopping →</RouterLink></p>
+
+    <div v-if="orders.orders.length === 0" class="state">
+      <svg
+        width="64"
+        height="64"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+        <path d="m3.3 7 8.7 5 8.7-5" />
+        <path d="M12 22V12" />
+      </svg>
+      <h2>No orders yet</h2>
+      <p>When you check out, your orders will appear here.</p>
+      <RouterLink class="btn" to="/">Go shopping</RouterLink>
     </div>
-    <ul v-else>
-      <li v-for="order in orders.orders" :key="order.id">
-        <strong>{{ order.id }}</strong> — {{ formatDate(order.createdAt) }} —
-        {{ order.status }} — <strong>{{ formatTotal(order.totalCents) }}</strong>
-        <ul>
+
+    <ul v-else class="order-list">
+      <li v-for="order in orders.orders" :key="order.id" class="order-card">
+        <div class="order-head">
+          <span class="order-id">{{ order.id }}</span>
+          <span :class="statusClass(order.status)">{{ order.status }}</span>
+          <span class="order-date">{{ formatDate(order.createdAt) }}</span>
+          <span class="price order-total">{{ formatTotal(order.totalCents) }}</span>
+        </div>
+        <ul class="order-items">
           <li v-for="item in order.items" :key="item.productId">
-            {{ item.productName }} × {{ item.quantity }} —
-            {{ formatTotal(item.unitPriceCents * item.quantity) }}
+            <span>{{ item.productName }} × {{ item.quantity }}</span>
+            <span>{{ formatTotal(item.unitPriceCents * item.quantity) }}</span>
           </li>
         </ul>
         <CheckoutPayment
