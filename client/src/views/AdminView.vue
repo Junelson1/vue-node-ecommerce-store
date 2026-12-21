@@ -33,6 +33,12 @@ function formatDate(iso: string) {
   })
 }
 
+function statusClass(status: string) {
+  if (status === 'pending') return 'status status-pending'
+  if (status === 'paid') return 'status status-paid'
+  return 'status'
+}
+
 async function addProduct() {
   formError.value = ''
   const priceCents = Math.round(Number(newPrice.value) * 100)
@@ -79,73 +85,146 @@ async function removeProduct(id: string, name: string) {
 
 <template>
   <div>
-    <h1>Admin dashboard</h1>
-    <div v-if="!auth.isLoggedIn()">
-      <p>Log in with an admin account to manage products and orders.</p>
-      <p><RouterLink to="/login">Log in →</RouterLink></p>
+    <div class="page-head">
+      <h1>Admin dashboard</h1>
+      <p>Manage products, stock and orders.</p>
     </div>
-    <div v-else-if="!auth.isAdmin">
-      <p>This account is a customer account, not an admin. Admins are set in the database — run <code>UPDATE users SET role = 'admin' WHERE email = 'you@example.com';</code> then log in again.</p>
+
+    <div v-if="!auth.isLoggedIn()" class="state">
+      <h2>Admin login required</h2>
+      <p>Log in with an admin account to manage products and orders.</p>
+      <RouterLink class="btn btn-primary" to="/login">Log in</RouterLink>
+    </div>
+    <div v-else-if="!auth.isAdmin" class="state">
+      <h2>Not an admin account</h2>
+      <p>
+        This account is a customer account, not an admin. Admins are set in the database —
+        run <code>UPDATE users SET role = 'admin' WHERE email = 'you@example.com';</code>
+        then log in again.
+      </p>
     </div>
     <div v-else>
-      <p v-if="admin.error" class="error">{{ admin.error }}</p>
-      <p v-if="admin.loading">Loading…</p>
+      <p v-if="admin.error" class="error-box" role="alert">{{ admin.error }}</p>
+      <div v-if="admin.loading" class="state" role="status">
+        <div class="spinner" aria-hidden="true"></div>
+        <p>Loading dashboard…</p>
+      </div>
 
-      <h2>Add a product</h2>
-      <form @submit.prevent="addProduct">
-        <p v-if="formError" class="error">{{ formError }}</p>
-        <label>Name <input v-model="newName" required /></label>
-        <label>Category <input v-model="newCategory" required /></label>
-        <label>Price (SGD) <input v-model="newPrice" inputmode="decimal" placeholder="19.90" required /></label>
-        <label>Stock <input v-model="newStock" inputmode="numeric" placeholder="10" required /></label>
-        <label>Description <input v-model="newDescription" /></label>
-        <button type="submit">Add product</button>
-      </form>
+      <section class="admin-section" aria-label="Add a product">
+        <h2>Add a product</h2>
+        <form class="admin-form" @submit.prevent="addProduct">
+          <p v-if="formError" class="error-box field-wide" role="alert">{{ formError }}</p>
+          <label class="field">
+            Name
+            <input v-model="newName" class="input" required />
+          </label>
+          <label class="field">
+            Category
+            <input v-model="newCategory" class="input" required />
+          </label>
+          <label class="field">
+            Price (SGD)
+            <input
+              v-model="newPrice"
+              class="input"
+              inputmode="decimal"
+              placeholder="19.90"
+              required
+            />
+          </label>
+          <label class="field">
+            Stock
+            <input
+              v-model="newStock"
+              class="input"
+              inputmode="numeric"
+              placeholder="10"
+              required
+            />
+          </label>
+          <label class="field field-wide">
+            Description
+            <input v-model="newDescription" class="input" />
+          </label>
+          <button class="btn btn-primary" type="submit">Add product</button>
+        </form>
+      </section>
 
-      <h2>Products ({{ admin.products.length }})</h2>
-      <p v-if="admin.products.length === 0">No products yet.</p>
-      <ul v-else>
-        <li v-for="product in admin.products" :key="product.id">
-          <strong>{{ product.name }}</strong> — {{ product.category }} —
-          {{ formatTotal(product.priceCents) }} —
-          <span v-if="product.isActive">active</span><span v-else>removed</span>
-          <template v-if="product.isActive">
-            <label>
-              Stock
-              <input
-                :value="stockEdits[product.id] ?? product.stock"
-                inputmode="numeric"
-                @input="stockEdits[product.id] = ($event.target as HTMLInputElement).value"
-              />
-            </label>
-            <label>
-              Price (SGD)
-              <input
-                :value="priceEdits[product.id] ?? (product.priceCents / 100).toFixed(2)"
-                inputmode="decimal"
-                @input="priceEdits[product.id] = ($event.target as HTMLInputElement).value"
-              />
-            </label>
-            <button @click="saveProduct(product.id)">Save</button>
-            <button @click="removeProduct(product.id, product.name)">Remove</button>
-          </template>
-        </li>
-      </ul>
+      <section class="admin-section" aria-label="Products">
+        <h2>Products ({{ admin.products.length }})</h2>
+        <div v-if="admin.products.length === 0" class="state">
+          <h3>No products yet</h3>
+          <p>Add your first product with the form above.</p>
+        </div>
+        <ul v-else class="admin-list">
+          <li v-for="product in admin.products" :key="product.id" class="admin-row">
+            <span class="admin-row-main">
+              <strong>{{ product.name }}</strong>
+              <span class="badge">{{ product.category }}</span>
+              <span class="order-date">
+                {{ formatTotal(product.priceCents) }} ·
+                {{ product.isActive ? 'active' : 'removed' }}
+              </span>
+            </span>
+            <template v-if="product.isActive">
+              <label class="field">
+                Stock
+                <input
+                  class="input"
+                  :value="stockEdits[product.id] ?? product.stock"
+                  inputmode="numeric"
+                  :aria-label="`Stock for ${product.name}`"
+                  @input="stockEdits[product.id] = ($event.target as HTMLInputElement).value"
+                />
+              </label>
+              <label class="field">
+                Price (SGD)
+                <input
+                  class="input"
+                  :value="priceEdits[product.id] ?? (product.priceCents / 100).toFixed(2)"
+                  inputmode="decimal"
+                  :aria-label="`Price in SGD for ${product.name}`"
+                  @input="priceEdits[product.id] = ($event.target as HTMLInputElement).value"
+                />
+              </label>
+              <button class="btn btn-primary" type="button" @click="saveProduct(product.id)">
+                Save
+              </button>
+              <button
+                class="btn btn-danger"
+                type="button"
+                @click="removeProduct(product.id, product.name)"
+              >
+                Remove
+              </button>
+            </template>
+          </li>
+        </ul>
+      </section>
 
-      <h2>Orders ({{ admin.orders.length }})</h2>
-      <p v-if="admin.orders.length === 0">No orders yet.</p>
-      <ul v-else>
-        <li v-for="order in admin.orders" :key="order.id">
-          <strong>{{ order.id }}</strong> — {{ formatDate(order.createdAt) }} —
-          {{ order.status }} — <strong>{{ formatTotal(order.totalCents) }}</strong>
-          <ul>
-            <li v-for="item in order.items" :key="item.productId">
-              {{ item.productName }} × {{ item.quantity }} —
-              {{ formatTotal(item.unitPriceCents * item.quantity) }}
-            </li>
-          </ul>
-        </li>
-      </ul>
+      <section class="admin-section" aria-label="Orders">
+        <h2>Orders ({{ admin.orders.length }})</h2>
+        <div v-if="admin.orders.length === 0" class="state">
+          <h3>No orders yet</h3>
+          <p>Customer orders will appear here.</p>
+        </div>
+        <ul v-else class="order-list">
+          <li v-for="order in admin.orders" :key="order.id" class="order-card">
+            <div class="order-head">
+              <span class="order-id">{{ order.id }}</span>
+              <span :class="statusClass(order.status)">{{ order.status }}</span>
+              <span class="order-date">{{ formatDate(order.createdAt) }}</span>
+              <span class="price order-total">{{ formatTotal(order.totalCents) }}</span>
+            </div>
+            <ul class="order-items">
+              <li v-for="item in order.items" :key="item.productId">
+                <span>{{ item.productName }} × {{ item.quantity }}</span>
+                <span>{{ formatTotal(item.unitPriceCents * item.quantity) }}</span>
+              </li>
+            </ul>
+          </li>
+        </ul>
+      </section>
     </div>
   </div>
 </template>
